@@ -38,14 +38,41 @@ graph TD
 
 | Where | Content |
 |-------|---------|
-| `main` → `ESP32_WIFI/RX`, `ESP32_WIFI/TX` | The two ESP32-C3 bridge programs (ESP-IDF 5.3.1) |
-| `main` → `ESP32_WIFI/TX/*.md` | Notes on the SPI link between the MCXN947 and the ESP32-C3 |
-| `main` → `ARCHITECTURE.md` | Design document for the whole system |
-| branch `JOYSTICKS` | Joystick reading on the MCXN947: two LPADC channels with a centre offset and a dead zone |
-| branch `IMU_Module` | MPU-9250 over I2C on the MCXN947, with offset calibration |
-| branch `IVAN_PROGRESS` | FlexPWM project for the motor outputs (NXP SDK example as the starting point) |
+| `OMNIROVER/MCXN947_Project/` | Robot controller for the MCXN947 (MCUXpresso project): motor control, kinematics, telemetry |
+| `REMOTE_CONTROL/ADC_FOR_Joysticks_lpadc_interrupt_cm33_core0/` | Joystick reading for the remote on the MCXN947 (MCUXpresso project) |
+| `ESP32_WIFI/RX`, `ESP32_WIFI/TX` | The two ESP32-C3 bridge programs (ESP-IDF 5.3.1) |
+| `ESP32_WIFI/TX/*.md` | Notes on the SPI link between the MCXN947 and the ESP32-C3 |
+| `ARCHITECTURE.md` | Design document for the whole system |
+| branch `IMU_Module` | Stand-alone MPU-9250 test over I2C with offset calibration |
 
-The MCUXpresso projects for the robot controller and for the complete remote are not part of this repository. The `REMOTE_CONTROL/` entry on `main` is a link to a project that was not uploaded.
+## The Robot Controller
+
+`OMNIROVER/MCXN947_Project/` is the firmware of the rover. Our code is in `source/` and `drivers/omnidriver.c`; the remaining folders are the NXP SDK.
+
+```mermaid
+graph LR
+    CMD["Command from the remote<br/>vx, vy, phi"] --> KIN["Inverse kinematics<br/>4 wheel speed targets"]
+    KIN --> PID["Speed PID × 4"]
+    ENC["Encoders<br/>CTimer input capture"] -->|measured speed| PID
+    PID --> PWM["FlexPWM + direction pins<br/>4 motor drivers"]
+    ENC --> TEL["Telemetry packet"]
+    ADC["Motor ADC channels"] --> TEL
+    TEL -->|SPI| ESP["ESP32-C3 bridge"]
+    ESP -->|SPI| CMD
+```
+
+- **Command to wheel speeds** (`ROBOT_compute_kinematics`): the body velocity `vx`, `vy` and rotation rate `phi` are converted into four wheel speed targets with the robot's geometry (`ROBOT_LX`, `ROBOT_LY`, `WHEEL_RADIUS`), each clamped to ±10 rad/s.
+- **Wheel speed measurement:** one CTimer capture channel per encoder measures the time between edges and converts it to rad/s. A wheel with no edge for 0.2 s is reported as stopped.
+- **Speed control** (`pid_compute`): one PID per motor with a clamped integrator, run from a periodic timer interrupt. The output sets the PWM duty cycle and the direction pins.
+- **Link to the bridge** (`ESP_SPI.c`, `RobotTelemetry.c`): an interrupt-driven SPI master at 8 MHz. Each 40-byte transfer sends the telemetry packet (four wheel speeds, four ADC readings, counter) and receives the latest command, which is accepted only if its header byte is `0xC5`.
+- **Drivers** (`source/`): thin wrappers for GPIO, PWM, ADC and the low-power timers of the MCXN947.
+- **IMU** (`mpu9250_driver.c`): the MPU-9250 is calibrated at start-up and its raw readings are printed on the debug console; they are not used by the control loop.
+
+To build it, import the folder in **MCUXpresso IDE** (*File → Import → Existing Projects into Workspace*) with the MCXN947 SDK installed.
+
+## The Remote
+
+`REMOTE_CONTROL/ADC_FOR_Joysticks_lpadc_interrupt_cm33_core0/` reads the two joystick axes with the LPADC, applies a centre offset and a dead zone, shows the direction on the board's RGB LED and prints the scaled X and Y values. It is the joystick module of the remote; sending the command to the bridge over SPI is not part of this project.
 
 ## The Wireless Bridge
 
