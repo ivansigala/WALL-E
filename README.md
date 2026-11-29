@@ -178,6 +178,10 @@ I (234) wifi: Mode(sta) MAC address: 8c:d0:b2:a7:ed:e4
 - **ESP-NOW:** https://docs.espressif.com/projects/esp-idf/en/latest/esp32/api-reference/network/esp_now.html
 - **NXP MCUXpresso:** https://www.nxp.com/mcuxpresso
 
+## License
+
+Our code is released under the MIT License, see `LICENSE`. The files of the NXP MCUXpresso SDK and of ARM CMSIS inside the two MCUXpresso projects keep their own notices (BSD-3-Clause and Apache-2.0).
+
 ## Authors
 
 - Diego Sigala
