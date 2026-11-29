@@ -41,8 +41,6 @@ graph TD
 | `OMNIROVER/MCXN947_Project/` | Robot controller for the MCXN947 (MCUXpresso project): motor control, kinematics, telemetry |
 | `REMOTE_CONTROL/ADC_FOR_Joysticks_lpadc_interrupt_cm33_core0/` | Joystick reading for the remote on the MCXN947 (MCUXpresso project) |
 | `ESP32_WIFI/RX`, `ESP32_WIFI/TX` | The two ESP32-C3 bridge programs (ESP-IDF 5.3.1) |
-| `ESP32_WIFI/TX/*.md` | Notes on the SPI link between the MCXN947 and the ESP32-C3 |
-| `ARCHITECTURE.md` | Design document for the whole system |
 | branch `IMU_Module` | Stand-alone MPU-9250 test over I2C with offset calibration |
 
 ## The Robot Controller
